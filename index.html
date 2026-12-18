@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>国兴大道写字楼市场监测工作台</title>
+<style>
+:root{
+  --primary:#1a4d80; --primary-2:#2867a8; --primary-soft:#eaf2fb;
+  --gold:#b8863b; --bg:#f4f6fa; --card:#ffffff; --text:#1e2a3a;
+  --muted:#718096; --border:#e3e9f1; --green:#2b8a5f; --orange:#c47f17;
+  --red:#c0392b; --shadow:0 2px 14px rgba(26,77,128,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--primary-2);text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.app{display:flex;min-height:100vh}
+
+/* 侧边栏 */
+.sidebar{width:236px;background:linear-gradient(180deg,#173e68 0%,#0f2947 100%);color:#fff;position:fixed;top:0;left:0;bottom:0;display:flex;flex-direction:column;z-index:20}
+.brand{padding:26px 22px 20px;border-bottom:1px solid rgba(255,255,255,.12)}
+.brand-logo{width:42px;height:42px;border-radius:10px;background:linear-gradient(135deg,#f0c674,#b8863b);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.brand h1{font-size:16px;font-weight:700;letter-spacing:.5px}
+.brand p{font-size:11px;color:rgba(255,255,255,.6);margin-top:4px}
+.nav{padding:16px 12px;flex:1}
+.nav-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;color:rgba(255,255,255,.78);cursor:pointer;margin-bottom:4px;font-size:14px;transition:.18s;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.16);color:#fff;font-weight:600;box-shadow:inset 3px 0 0 #f0c674}
+.nav-item .ico{width:18px;text-align:center;font-size:16px}
+.sidebar-foot{padding:16px 22px;font-size:11px;color:rgba(255,255,255,.45);border-top:1px solid rgba(255,255,255,.1)}
+
+/* 主区 */
+.main{margin-left:236px;flex:1;padding:26px 32px 48px;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;margin-bottom:22px}
+.topbar h2{font-size:22px;font-weight:700;color:var(--primary)}
+.topbar .sub{color:var(--muted);font-size:13px;margin-top:4px}
+.topbar-right{text-align:right;font-size:12px;color:var(--muted)}
+.topbar-right strong{color:var(--primary-2)}
+.update-dot{display:inline-block;width:8px;height:8px;background:var(--green);border-radius:50%;margin-right:6px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* 视图 */
+.view{display:none;animation:fade .3s}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* KPI 卡片 */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px;margin-bottom:22px}
+.kpi{background:var(--card);border-radius:12px;padding:20px;box-shadow:var(--shadow);border:1px solid var(--border);position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--primary-2)}
+.kpi.gold::before{background:var(--gold)} .kpi.green::before{background:var(--green)} .kpi.orange::before{background:var(--orange)}
+.kpi .label{font-size:12px;color:var(--muted);margin-bottom:8px}
+.kpi .value{font-size:27px;font-weight:700;color:var(--primary);line-height:1.2}
+.kpi .value small{font-size:13px;font-weight:500;color:var(--muted)}
+.kpi .desc{font-size:11px;color:var(--muted);margin-top:8px}
+.kpi .icon-bg{position:absolute;right:14px;top:14px;font-size:30px;opacity:.09}
+
+/* 面板 */
+.panel{background:var(--card);border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:20px;overflow:hidden}
+.panel-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.panel-head h3{font-size:15px;font-weight:700;color:var(--primary)}
+.panel-head .hint{font-size:12px;color:var(--muted)}
+.panel-body{padding:20px}
+
+/* 图表 */
+.chart-row{display:flex;align-items:center;gap:12px;margin-bottom:11px}
+.chart-row .name{width:140px;flex-shrink:0;font-size:12px;color:var(--text);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chart-row .bar-wrap{flex:1;background:#eef2f7;border-radius:6px;height:22px;position:relative;overflow:hidden}
+.chart-row .bar{height:100%;border-radius:6px;background:linear-gradient(90deg,#2867a8,#5b9bd5);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#fff;font-size:11px;font-weight:600;min-width:40px}
+.chart-row .bar.g{background:linear-gradient(90deg,#b8863b,#e0b86a)}
+.legend{display:flex;gap:18px;font-size:12px;color:var(--muted);margin-top:14px;justify-content:center}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.notice{background:#fffaf0;border:1px solid #f0d9a8;border-left:4px solid var(--gold);border-radius:8px;padding:12px 16px;font-size:12px;color:#7a5a1e;margin-bottom:20px;line-height:1.7}
+
+/* 工具栏 */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 20px;background:#fafbfd;border-bottom:1px solid var(--border)}
+.toolbar select,.toolbar input,.form-input,select.form-input,textarea.form-input{padding:8px 11px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text);background:#fff;outline:none;transition:.15s;font-family:inherit}
+.toolbar select:focus,.toolbar input:focus,.form-input:focus{border-color:var(--primary-2);box-shadow:0 0 0 3px rgba(40,103,168,.1)}
+.toolbar input{min-width:200px}
+.btn{padding:8px 15px;border:none;border-radius:7px;font-size:13px;font-weight:600;transition:.15s;white-space:nowrap}
+.btn-primary{background:var(--primary-2);color:#fff}
+.btn-primary:hover{background:var(--primary)}
+.btn-gold{background:var(--gold);color:#fff}
+.btn-gold:hover{background:#9c702f}
+.btn-ghost{background:#fff;color:var(--primary-2);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--primary-2);background:var(--primary-soft)}
+.btn-danger{background:#fdecec;color:var(--red)}
+.btn-danger:hover{background:#f9d5d5}
+.btn-sm{padding:5px 10px;font-size:12px}
+.spacer{flex:1}
+
+/* 表格 */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:900px}
+thead th{background:#f7f9fc;color:var(--primary);font-weight:600;text-align:left;padding:12px 14px;border-bottom:2px solid var(--border);white-space:nowrap;font-size:12px;position:sticky;top:0}
+tbody td{padding:11px 14px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+tbody tr:hover{background:#f7fafd}
+tbody tr:last-child td{border-bottom:none}
+.tag{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.tag-rent{background:#e7f3ec;color:var(--green)}
+.tag-sale{background:#fdf0dc;color:#b9761a}
+.tag-new{background:#e7f0fb;color:var(--primary-2)}
+.tag-follow{background:#fdf0dc;color:var(--orange)}
+.tag-done{background:#e7f3ec;color:var(--green)}
+.tag-hold{background:#eef0f3;color:#7a869a}
+.price{color:var(--red);font-weight:700}
+.link-dot{color:var(--primary-2);font-size:12px}
+.link-dot:hover{text-decoration:underline}
+.empty{text-align:center;padding:54px 20px;color:var(--muted)}
+.empty .big{font-size:42px;opacity:.3;margin-bottom:10px}
+.stat-line{font-size:12px;color:var(--muted);padding:10px 20px;background:#fafbfd;border-top:1px solid var(--border)}
+
+/* 模态框 */
+.modal-mask{position:fixed;inset:0;background:rgba(15,32,55,.5);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal-mask.show{display:flex}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:720px;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal-head{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-head h3{font-size:17px;color:var(--primary)}
+.modal-close{background:none;border:none;font-size:24px;color:var(--muted);line-height:1}
+.modal-body{padding:22px 24px}
+.modal-foot{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;color:var(--muted);font-weight:600}
+.field .form-input{width:100%}
+textarea.form-input{resize:vertical;min-height:64px}
+.req::after{content:" *";color:var(--red)}
+
+/* 说明页 */
+.doc{max-width:860px}
+.doc h4{font-size:15px;color:var(--primary);margin:22px 0 10px;padding-left:10px;border-left:4px solid var(--gold)}
+.doc p,.doc li{font-size:13px;color:#44536a;margin-bottom:8px;line-height:1.85}
+.doc ul{padding-left:22px}
+.doc .box{background:var(--primary-soft);border-radius:8px;padding:14px 18px;font-size:13px;color:#28425e;margin:12px 0}
+.doc code{background:#eef2f7;padding:2px 6px;border-radius:4px;font-size:12px;color:#b04a4a}
+.step{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.step .n{width:26px;height:26px;border-radius:50%;background:var(--primary-2);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+
+/* 提示条 */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(100px);background:#1e2a3a;color:#fff;padding:12px 24px;border-radius:8px;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:200;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+@media(max-width:900px){
+  .sidebar{width:64px}.brand h1,.brand p,.nav-item span:not(.ico),.sidebar-foot{display:none}
+  .brand{padding:18px 12px}.brand-logo{margin:0 auto}.nav-item{justify-content:center;padding:12px}
+  .main{margin-left:64px;padding:18px 16px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">楼</div>
+      <h1>国兴大道写字楼<br>市场监测工作台</h1>
+      <p>市场报价 · 客户线索 · 每日更新</p>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" data-view="dashboard"><span class="ico">▦</span><span>市场概览</span></div>
+      <div class="nav-item" data-view="listings"><span class="ico">▤</span><span>租售报价</span></div>
+      <div class="nav-item" data-view="customers"><span class="ico">◉</span><span>客户线索</span></div>
+      <div class="nav-item" data-view="about"><span class="ico">ⓘ</span><span>数据说明</span></div>
+    </nav>
+    <div class="sidebar-foot">内部参考 · 数据仅供市场研判<br> © 2026 Workbench</div>
+  </aside>
+
+  <!-- 主内容 -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="pageTitle">市场概览</h2>
+        <div class="sub">海口市美兰区国兴大道及周边（国兴CBD）写字楼租售行情监测</div>
+      </div>
+      <div class="topbar-right">
+        <div><span class="update-dot"></span>数据更新于 <strong id="metaDate">—</strong></div>
+        <div style="margin-top:4px">数据批次 <strong id="metaVersion">—</strong> · 今日 <strong id="today">—</strong></div>
+      </div>
+    </div>
+
+    <!-- 市场概览 -->
+    <section class="view active" id="view-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="icon-bg">▤</div><div class="label">出租挂牌房源</div><div class="value" id="kpiRent">—<small> 套</small></div><div class="desc">国兴大道及周边在租房源</div></div>
+        <div class="kpi gold"><div class="icon-bg">◈</div><div class="label">出租单价区间</div><div class="value" id="kpiRentPrice" style="font-size:20px">—</div><div class="desc">折算统一为 元/㎡/月</div></div>
+        <div class="kpi green"><div class="icon-bg">▣</div><div class="label">出售均价参考</div><div class="value" id="kpiSalePrice" style="font-size:20px">—</div><div class="desc">按挂牌单价均值估算</div></div>
+        <div class="kpi orange"><div class="icon-bg">◉</div><div class="label">客户线索</div><div class="value" id="kpiCust">—<small> 条</small></div><div class="desc">租赁/购置需求登记</div></div>
+      </div>
+
+      <div class="notice" id="disclaimer"></div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>主要楼盘租金水平对比</h3><span class="hint">按各楼盘在租房源单价均值 · 元/㎡/月</span></div>
+        <div class="panel-body"><div id="chartRent"></div>
+          <div class="legend"><span><i style="background:#2867a8"></i>普通/甲级写字楼</span><span><i style="background:#b8863b"></i>高端5A甲级</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>最新挂牌动态</h3><span class="hint">按挂牌/更新日期排序</span></div>
+        <div class="table-wrap"><table><thead><tr><th>楼盘</th><th>类型</th><th>面积(㎡)</th><th>单价</th><th>总价</th><th>来源</th><th>更新日期</th></tr></thead><tbody id="latestBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- 租售报价 -->
+    <section class="view" id="view-listings">
+      <div class="panel">
+        <div class="panel-head"><h3>市场租售报价明细</h3><span class="hint">公开挂牌信息的市场报价汇总</span></div>
+        <div class="toolbar">
+          <select id="fDeal"><option value="">全部类型</option><option value="出租">出租</option><option value="出售">出售</option></select>
+          <select id="fBuilding"><option value="">全部楼盘</option></select>
+          <input type="text" id="fKeyword" placeholder="搜索楼盘/位置/备注">
+          <select id="fSort"><option value="date">按更新日期</option><option value="priceDesc">单价从高到低</option><option value="priceAsc">单价从低到高</option><option value="areaDesc">面积从大到小</option></select>
+          <button class="btn btn-ghost btn-sm" id="btnReset">重置</button>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-sm" id="btnExportListing">导出CSV</button>
+          <button class="btn btn-primary btn-sm" id="btnAddListing">+ 新增报价</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>楼盘名称</th><th>位置</th><th>类型</th><th>面积(㎡)</th><th>单价</th><th>总价</th><th>装修/概况</th><th>来源</th><th>日期</th><th>操作</th></tr></thead><tbody id="listBody"></tbody></table></div>
+        <div class="stat-line" id="listStat"></div>
+      </div>
+    </section>
+
+    <!-- 客户线索 -->
+    <section class="view" id="view-customers">
+      <div class="panel">
+        <div class="panel-head"><h3>租赁 / 购置需求客户线索</h3><span class="hint">客户信息由内部录入与管理，请依法合规使用</span></div>
+        <div class="toolbar">
+          <select id="cStatus"><option value="">全部状态</option><option value="新线索">新线索</option><option value="跟进中">跟进中</option><option value="已成交">已成交</option><option value="暂搁">暂搁</option></select>
+          <input type="text" id="cKeyword" placeholder="搜索客户/联系人/意向区域">
+          <button class="btn btn-ghost btn-sm" id="btnResetC">重置</button>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-sm" id="btnExportCustomer">导出CSV</button>
+          <button class="btn btn-primary btn-sm" id="btnAddCustomer">+ 录入客户线索</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>客户/企业</th><th>联系人</th><th>联系电话</th><th>需求</th><th>需求面积</th><th>预算</th><th>意向区域/楼盘</th><th>入驻时间</th><th>状态</th><th>登记日期</th><th>备注</th><th>操作</th></tr></thead><tbody id="custBody"></tbody></table></div>
+        <div class="stat-line" id="custStat"></div>
+      </div>
+    </section>
+
+    <!-- 数据说明 -->
+    <section class="view" id="view-about">
+      <div class="panel panel-body doc">
+        <h4>一、数据来源与性质</h4>
+        <p>本工作台的市场报价数据采自 <strong>安居客、58同城</strong> 等公开网络挂牌信息（由房产经纪人 or 业主发布），覆盖海口市美兰区国兴大道及周边（国兴CBD）主要写字楼。数据内容包括出租/出售状态、挂牌单价、面积、总价、装修概况、来源链接与挂牌日期。</p>
+        <div class="box">⚠ 挂牌报价属于业主/中介的<strong>要约邀请</strong>，可能随时间、楼层、装修、租期、付款方式而变化。本工作台数据<strong>仅供市场研判与内部参考</strong>，不构成任何交易依据。实际成交价格、可租售面积及商务条件，须以实地看房核验产权、并与产权方签订正式合同为准。</div>
+
+        <h4>二、手机访问方式</h4>
+        <div class="box">📱 本工作台已发布到公网固定网址（任何手机浏览器均可直接打开）：<br><strong id="cloudUrl" style="word-break:break-all">https://qy529255407.github.io/guoxing-office-workbench/</strong><br>用手机浏览器（Safari / Chrome / 微信内置浏览器均可）打开该链接即可查看行情。<br>建议将该链接保存到手机收藏，或在浏览器菜单中选择「添加到主屏幕」，像 App 一样一键打开。</div>
+
+        <h4>三、每日自动更新机制</h4>
+        <p>已配置每日定时任务（每天上午 08:00），运行时将：</p>
+        <div class="step"><div class="n">1</div><div>检索国兴大道及周边写字楼的最新公开挂牌信息（租金、售价、面积等）；</div></div>
+        <div class="step"><div class="n">2</div><div>整理并写入数据文件 <code>data.js</code>，更新数据批次与更新日期；</div></div>
+        <div class="step"><div class="n">3</div><div>自动上传到公网网址，手机端刷新即可看到最新数据（网址固定不变）。</div></div>
+        <p>市场报价数据由数据文件驱动，每日刷新后自动生效；您手动新增/修改/删除的报价与客户线索保存在<strong>当前设备浏览器</strong>中（本地存储），不会被自动更新覆盖。<br>注意：本地存储以设备为单位，手机与电脑各自独立；如需在手机上单独录入客户线索，请在手机端直接操作。</p>
+
+        <h4>四、客户线索说明</h4>
+        <p>真实、有效的租赁需求客户信息属于商业信息乃至个人信息，<strong>无法通过公开网络合法批量获取</strong>。因此本工作台提供的是<strong>客户线索管理功能</strong>：由您或同事通过电话咨询、到访登记、渠道转介等合法途径获得意向客户信息后，手动录入系统，统一跟踪管理（需求面积、预算、意向区域、入驻时间、跟进状态等）。</p>
+        <div class="box">🔒 请严格遵守《个人信息保护法》等法律法规：收集客户信息应取得授权，仅用于本单位招商/租赁业务，妥善保管，不得外泄或用于其他用途。</div>
+
+        <h4>五、使用建议</h4>
+        <ul>
+          <li>将本工作台文件置于固定目录，建议加入收藏夹，便于每日查看；</li>
+          <li>发现挂牌价格变化时，可在「租售报价」中手动新增或修正；</li>
+          <li>客户线索录入后，及时更新跟进状态，形成招商跟进台账；</li>
+          <li>点击「导出CSV」可将明细导出为 Excel，用于编制行情简报或存档；</li>
+          <li>涉及重要决策时，请二次核验来源链接与实地情况。</li>
+        </ul>
+
+        <h4>六、文件构成</h4>
+        <ul>
+          <li><code>index.html</code> — 工作台主界面（本文件）</li>
+          <li><code>data.js</code> — 市场报价数据文件（由自动更新任务刷新）</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 模态框 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modalTitle">编辑</h3><button class="modal-close" id="modalClose">×</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot"><button class="btn btn-ghost" id="modalCancel">取消</button><button class="btn btn-primary" id="modalSave">保存</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+/* ================= 基础工具 ================= */
+const LS = { cust:'gx_customers_v1', custom:'gx_listings_custom_v1', del:'gx_listings_deleted_v1' };
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function load(key,fallback){try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback;}catch(e){return fallback;}}
+function save(key,val){localStorage.setItem(key,JSON.stringify(val));}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('show'),2200);}
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+/* ================= 数据 ================= */
+const META = window.WORKBENCH_META || {lastUpdated:'—',version:'—',disclaimer:''};
+const BASE_LISTINGS = window.WORKBENCH_LISTINGS || [];
+function getListings(){
+  const del=load(LS.del,[]);
+  const base=BASE_LISTINGS.filter(x=>!del.includes(x.id));
+  return base.concat(load(LS.custom,[]));
+}
+function getCustomers(){return load(LS.cust,[]);}
+
+/* ================= 导航 ================= */
+const titles={dashboard:'市场概览',listings:'租售报价',customers:'客户线索',about:'数据说明'};
+document.querySelectorAll('.nav-item').forEach(it=>{
+  it.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+    it.classList.add('active');
+    document.getElementById('view-'+it.dataset.view).classList.add('active');
+    document.getElementById('pageTitle').textContent=titles[it.dataset.view];
+  });
+});
+
+/* ================= 概览 ================= */
+function renderDashboard(){
+  document.getElementById('metaDate').textContent=META.lastUpdated||'—';
+  document.getElementById('metaVersion').textContent=META.version||'—';
+  document.getElementById('today').textContent=todayStr();
+  document.getElementById('disclaimer').textContent='⚠ 数据说明：'+META.disclaimer;
+  const L=getListings(), C=getCustomers();
+  const rent=L.filter(x=>x.deal==='出租'), sale=L.filter(x=>x.deal==='出售');
+  document.getElementById('kpiRent').innerHTML=rent.length+'<small> 套</small>';
+  document.getElementById('kpiCust').innerHTML=C.length+'<small> 条</small>';
+  if(rent.length){
+    const ps=rent.map(x=>x.unitPriceNum).filter(n=>typeof n==='number');
+    document.getElementById('kpiRentPrice').textContent=Math.min(...ps)+' ~ '+Math.max(...ps)+' 元/㎡/月';
+  }
+  if(sale.length){
+    const ps=sale.map(x=>x.unitPriceNum).filter(n=>typeof n==='number');
+    const avg=ps.reduce((a,b)=>a+b,0)/ps.length;
+    document.getElementById('kpiSalePrice').textContent=(avg/10000).toFixed(2)+' 万元/㎡';
+  }
+  // 图表：楼盘租金均值
+  const map={};
+  rent.forEach(x=>{(map[x.building]=map[x.building]||[]).push(x.unitPriceNum);});
+  const arr=Object.keys(map).map(k=>({name:k,val:map[k].reduce((a,b)=>a+b,0)/map[k].length})).sort((a,b)=>b.val-a.val).slice(0,9);
+  const max=Math.max(...arr.map(a=>a.val),1);
+  document.getElementById('chartRent').innerHTML=arr.map(a=>{
+    const high=/贸易|海航|国瑞|雅居乐/.test(a.name);
+    return '<div class="chart-row"><div class="name" title="'+esc(a.name)+'">'+esc(a.name)+'</div><div class="bar-wrap"><div class="bar'+(high?' g':'')+'" style="width:'+(a.val/max*100).toFixed(1)+'%">'+a.val.toFixed(0)+'</div></div></div>';
+  }).join('');
+  // 最新动态
+  const latest=L.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,6);
+  document.getElementById('latestBody').innerHTML=latest.map(x=>
+    '<tr><td><strong>'+esc(x.building)+'</strong></td><td><span class="tag '+(x.deal==='出租'?'tag-rent':'tag-sale')+'">'+esc(x.deal)+'</span></td><td>'+esc(x.area)+'</td><td class="price">'+esc(x.unitPrice)+'</td><td>'+esc(x.total||'面议')+'</td><td>'+esc(x.source)+'</td><td>'+esc(x.date)+'</td></tr>'
+  ).join('');
+}
+
+/* ================= 租售报价 ================= */
+function fillBuildings(){
+  const set=[...new Set(getListings().map(x=>x.building))].sort();
+  const sel=document.getElementById('fBuilding');const cur=sel.value;
+  sel.innerHTML='<option value="">全部楼盘</option>'+set.map(b=>'<option value="'+esc(b)+'">'+esc(b)+'</option>').join('');
+  sel.value=cur;
+}
+function renderListings(){
+  const deal=document.getElementById('fDeal').value, bld=document.getElementById('fBuilding').value;
+  const kw=document.getElementById('fKeyword').value.trim(), sort=document.getElementById('fSort').value;
+  let arr=getListings().filter(x=>(!deal||x.deal===deal)&&(!bld||x.building===bld)&&(!kw||JSON.stringify(x).includes(kw)));
+  if(sort==='date')arr.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  else if(sort==='priceDesc')arr.sort((a,b)=>(b.unitPriceNum||0)-(a.unitPriceNum||0));
+  else if(sort==='priceAsc')arr.sort((a,b)=>(a.unitPriceNum||0)-(b.unitPriceNum||0));
+  else if(sort==='areaDesc')arr.sort((a,b)=>parseFloat(b.area||0)-parseFloat(a.area||0));
+  document.getElementById('listBody').innerHTML=arr.length?arr.map((x,i)=>
+    '<tr><td>'+(i+1)+'</td><td><strong>'+esc(x.building)+'</strong></td><td>'+esc(x.address)+'</td><td><span class="tag '+(x.deal==='出租'?'tag-rent':'tag-sale')+'">'+esc(x.deal)+'</span></td><td>'+esc(x.area)+'</td><td class="price">'+esc(x.unitPrice)+'</td><td>'+esc(x.total||'面议')+'</td><td>'+esc(x.decoration||'—')+(x.note?'<br><span style="color:#90a0b5;font-size:11px">'+esc(x.note)+'</span>':'')+'</td><td>'+(x.url?'<a class="link-dot" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.source)+' ↗</a>':esc(x.source))+'</td><td>'+esc(x.date)+'</td><td><button class="btn btn-ghost btn-sm" onclick="editListing(\''+esc(x.id)+'\')">编辑</button> <button class="btn btn-danger btn-sm" onclick="delListing(\''+esc(x.id)+'\')">删</button></td></tr>'
+  ).join(''):'<tr><td colspan="11"><div class="empty">没有符合条件的报价记录</div></td></tr>';
+  document.getElementById('listStat').textContent='共 '+arr.length+' 条报价记录 · 其中出租 '+arr.filter(x=>x.deal==='出租').length+' 条，出售 '+arr.filter(x=>x.deal==='出售').length+' 条';
+}
+['fDeal','fBuilding','fKeyword','fSort'].forEach(id=>document.getElementById(id).addEventListener('input',renderListings));
+document.getElementById('btnReset').onclick=()=>{['fDeal','fBuilding','fKeyword','fSort'].forEach(id=>document.getElementById(id).value='');renderListings();};
+
+/* ================= 客户线索 ================= */
+function renderCustomers(){
+  const st=document.getElementById('cStatus').value, kw=document.getElementById('cKeyword').value.trim();
+  let arr=getCustomers().filter(x=>(!st||x.status===st)&&(!kw||JSON.stringify(x).includes(kw)));
+  arr.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const tagCls={'新线索':'tag-new','跟进中':'tag-follow','已成交':'tag-done','暂搁':'tag-hold'};
+  document.getElementById('custBody').innerHTML=arr.length?arr.map((x,i)=>
+    '<tr><td>'+(i+1)+'</td><td><strong>'+esc(x.name)+'</strong></td><td>'+esc(x.contact||'—')+'</td><td>'+esc(x.phone||'—')+'</td><td><span class="tag '+(x.demand==='购置'?'tag-sale':'tag-rent')+'">'+esc(x.demand||'租赁')+'</span></td><td>'+esc(x.area||'—')+'</td><td>'+esc(x.budget||'—')+'</td><td>'+esc(x.areaPref||'—')+'</td><td>'+esc(x.moveIn||'—')+'</td><td><span class="tag '+(tagCls[x.status]||'tag-new')+'">'+esc(x.status||'新线索')+'</span></td><td>'+esc(x.date)+'</td><td>'+esc(x.note||'—')+'</td><td><button class="btn btn-ghost btn-sm" onclick="editCustomer(\''+esc(x.id)+'\')">编辑</button> <button class="btn btn-danger btn-sm" onclick="delCustomer(\''+esc(x.id)+'\')">删</button></td></tr>'
+  ).join(''):'<tr><td colspan="13"><div class="empty"><div class="big">◉</div>暂无客户线索<br><br><button class="btn btn-primary btn-sm" onclick="openCustomerForm()">+ 录入第一条客户线索</button></div></td></tr>';
+  document.getElementById('custStat').textContent='共 '+arr.length+' 条客户线索 · 新线索 '+arr.filter(x=>x.status==='新线索').length+' 条，跟进中 '+arr.filter(x=>x.status==='跟进中').length+' 条';
+}
+['cStatus','cKeyword'].forEach(id=>document.getElementById(id).addEventListener('input',renderCustomers));
+document.getElementById('btnResetC').onclick=()=>{document.getElementById('cStatus').value='';document.getElementById('cKeyword').value='';renderCustomers();};
+
+/* ================= 模态框表单 ================= */
+let modalMode=null, modalId=null;
+function openModal(title,html,onSave){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').innerHTML=html;
+  document.getElementById('modalMask').classList.add('show');
+  document.getElementById('modalSave').onclick=onSave;
+}
+function closeModal(){document.getElementById('modalMask').classList.remove('show');}
+document.getElementById('modalClose').onclick=closeModal;
+document.getElementById('modalCancel').onclick=closeModal;
+document.getElementById('modalMask').addEventListener('click',e=>{if(e.target.id==='modalMask')closeModal();});
+function fv(id){return document.getElementById(id).value.trim();}
+
+function openListingForm(id){
+  const x=id?getListings().find(v=>v.id===id):null;
+  modalMode='listing';modalId=id||null;
+  const html='<div class="form-grid">'+
+    fld('楼盘名称','lBuilding',x&&x.building,'req')+
+    fld('位置','lAddress',x&&x.address)+
+    sel('类型','lDeal',['出租','出售'],x&&x.deal)+
+    fld('面积(㎡)','lArea',x&&x.area)+
+    fld('单价(如 1元/㎡/天)','lPrice',x&&x.unitPrice)+
+    fld('单价折算数值','lNum',x&&x.unitPriceNum,'出租填元/㎡/月，出售填元/㎡')+
+    fld('总价','lTotal',x&&x.total)+
+    fld('装修/概况','lDecor',x&&x.decoration)+
+    sel('来源','lSource',['安居客','58同城','其他','内部录入'],x&&x.source)+
+    fld('日期','lDate',x&&x.date)+
+    fld('来源链接','lUrl',x&&x.url,'')+
+    fld('备注','lNote',x&&x.note,'')+
+    '</div>';
+  openModal(id?'编辑报价':'新增报价',html,()=>{
+    if(!fv('lBuilding')){toast('请填写楼盘名称');return;}
+    const data={id:modalId||('C'+Date.now()),building:fv('lBuilding'),address:fv('lAddress'),deal:fv('lDeal'),area:fv('lArea'),unitPrice:fv('lPrice'),unitPriceNum:parseFloat(fv('lNum'))||0,total:fv('lTotal'),decoration:fv('lDecor'),source:fv('lSource'),date:fv('lDate')||todayStr(),url:fv('lUrl'),note:fv('lNote'),custom:true};
+    if(modalId){ // 编辑已有自定义记录
+      const cs=load(LS.custom,[]);const i=cs.findIndex(v=>v.id===modalId);
+      if(i>=0){cs[i]=data;save(LS.custom,cs);}else{
+        // 编辑的是内置记录：存为自定义覆盖并标记删除原记录
+        const del=load(LS.del,[]);if(!del.includes(modalId))del.push(modalId);save(LS.del,del);
+        data.id=modalId;save(LS.custom,cs.concat([data]));
+      }
+    }else{ save(LS.custom,load(LS.custom,[]).concat([data])); }
+    closeModal();fillBuildings();renderListings();renderDashboard();toast('报价已保存');
+  });
+}
+function fld(label,id,val,tip){return '<div class="field'+(tip==='req'?' full':'')+'"><label class="'+(tip==='req'?'req':'')+'">'+label+'</label><input class="form-input" id="'+id+'" value="'+esc(val||'')+'">'+(tip&&tip!=='req'?'<span style="font-size:11px;color:#90a0b5">'+tip+'</span>':'')+'</div>';}
+function sel(label,id,opts,val){return '<div class="field"><label>'+label+'</label><select class="form-input" id="'+id+'">'+opts.map(o=>'<option'+(o===val?' selected':'')+'>'+o+'</option>').join('')+'</select></div>';}
+function editListing(id){openListingForm(id);}
+function delListing(id){
+  if(!confirm('确定删除该报价记录？'))return;
+  const del=load(LS.del,[]);if(!del.includes(id))del.push(id);save(LS.del,del);
+  save(LS.custom,load(LS.custom,[]).filter(x=>x.id!==id));
+  renderListings();renderDashboard();toast('已删除');
+}
+
+function openCustomerForm(id){
+  const x=id?getCustomers().find(v=>v.id===id):null;
+  modalId=id||null;
+  const html='<div class="form-grid">'+
+    fld('客户/企业名称','cName',x&&x.name,'req')+
+    fld('联系人','cContact',x&&x.contact)+
+    fld('联系电话','cPhone',x&&x.phone)+
+    sel('需求类型','cDemand',['租赁','购置'],x&&x.demand)+
+    fld('需求面积(㎡)','cArea',x&&x.area)+
+    fld('预算范围','cBudget',x&&x.budget)+
+    fld('意向区域/楼盘','cPref',x&&x.areaPref)+
+    fld('期望入驻时间','cMove',x&&x.moveIn)+
+    sel('跟进状态','cStatus2',['新线索','跟进中','已成交','暂搁'],x&&x.status)+
+    fld('登记日期','cDate',x&&x.date)+
+    '<div class="field full"><label>备注</label><textarea class="form-input" id="cNote">'+esc(x&&x.note||'')+'</textarea></div>'+
+    '</div>';
+  openModal(id?'编辑客户线索':'录入客户线索',html,()=>{
+    if(!fv('cName')){toast('请填写客户/企业名称');return;}
+    const data={id:modalId||('K'+Date.now()),name:fv('cName'),contact:fv('cContact'),phone:fv('cPhone'),demand:fv('cDemand'),area:fv('cArea'),budget:fv('cBudget'),areaPref:fv('cPref'),moveIn:fv('cMove'),status:fv('cStatus2'),date:fv('cDate')||todayStr(),note:fv('cNote')};
+    const cs=load(LS.cust,[]);
+    if(modalId){const i=cs.findIndex(v=>v.id===modalId);if(i>=0)cs[i]=data;}else cs.push(data);
+    save(LS.cust,cs);closeModal();renderCustomers();renderDashboard();toast('客户线索已保存');
+  });
+}
+function editCustomer(id){openCustomerForm(id);}
+function delCustomer(id){
+  if(!confirm('确定删除该客户线索？'))return;
+  save(LS.cust,load(LS.cust,[]).filter(x=>x.id!==id));
+  renderCustomers();renderDashboard();toast('已删除');
+}
+document.getElementById('btnAddListing').onclick=()=>openListingForm();
+document.getElementById('btnAddCustomer').onclick=()=>openCustomerForm();
+
+/* ================= 导出 CSV ================= */
+function exportCSV(rows,header,filename){
+  if(!rows.length){toast('暂无数据可导出');return;}
+  const csv=[header].concat(rows).map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href);
+  toast('已导出 '+filename);
+}
+document.getElementById('btnExportListing').onclick=()=>{
+  const rows=getListings().map(x=>[x.building,x.address,x.deal,x.area,x.unitPrice,x.total,x.decoration,x.source,x.date,x.url,x.note]);
+  exportCSV(rows,['楼盘名称','位置','类型','面积(㎡)','单价','总价','装修/概况','来源','日期','来源链接','备注'],'国兴大道写字楼租售报价_'+todayStr()+'.csv');
+};
+document.getElementById('btnExportCustomer').onclick=()=>{
+  const rows=getCustomers().map(x=>[x.name,x.contact,x.phone,x.demand,x.area,x.budget,x.areaPref,x.moveIn,x.status,x.date,x.note]);
+  exportCSV(rows,['客户/企业','联系人','联系电话','需求类型','需求面积','预算','意向区域/楼盘','入驻时间','跟进状态','登记日期','备注'],'客户线索台账_'+todayStr()+'.csv');
+};
+
+/* ================= 初始化 ================= */
+renderDashboard();fillBuildings();renderListings();renderCustomers();
+</script>
+</body>
+</html>
